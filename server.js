@@ -1,11 +1,20 @@
+import { fileURLToPath } from "node:url";
 import cors from "cors";
 import { McpServer } from "@modelcontextprotocol/server";
 import { createMcpExpressApp } from "@modelcontextprotocol/express";
 import { NodeStreamableHTTPServerTransport } from "@modelcontextprotocol/node";
 import { registerAppResource, registerAppTool } from "@modelcontextprotocol/ext-apps/server";
+import { loadSkills } from "@modelcontextprotocol/server/ext/skills/node";
 import { PORT, ALLOWED_HOSTS } from "./config.js";
 import * as tools from "./tools/index.js";
 import * as resources from "./resources/index.js";
+
+// Skills over MCP (SEP-2640, experimental): every folder under ./skills with a SKILL.md
+// is served as a skill (skill://<name>/SKILL.md). The catalog is built once at startup
+// and attached to each per-request server instance below.
+const skills = await loadSkills(fileURLToPath(new URL("./skills", import.meta.url)), {
+    onWarning: ({ path, message }) => console.warn(`skills: ${path}: ${message}`),
+});
 
 function createMcpServer() {
     const server = new McpServer({
@@ -20,6 +29,7 @@ function createMcpServer() {
         const { name, uri, config, callback } = resourceFactory();
         registerAppResource(server, name, uri, config, callback);
     }
+    skills.attach(server);
     return server;
 }
 

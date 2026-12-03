@@ -15,6 +15,7 @@ https://github.com/user-attachments/assets/13b2bf54-9ff6-4ca5-a56c-227b4aed83ca
 - App-side tools the LLM can call while the viewer is open: `select`, `isolate`, and `color`
 - Viewer theme and styling synced with the host (light/dark theme, colors, fonts)
 - Full screen and picture-in-picture toggles (when supported by the host)
+- [Skills over MCP](https://ts.sdk.modelcontextprotocol.io/v2/servers/skills.html) (experimental) that teach the LLM how to combine the tools into workflows (see [Skills](#skills))
 
 ## Live demo
 
@@ -34,7 +35,17 @@ A live demo of this MCP server is running on https://aps-mcp-app-example.autodes
 - `config.js`: Collecting configuration inputs from environment variables
 - `tools/`: MCP tools for APS projects/designs
 - `resources/`: MCP resource for the viewer
+- `skills/`: Agent skills served over MCP (one folder with a `SKILL.md` per skill)
 - `ui/`: Viewer UI built into `dist/viewer.html` by Vite
+
+## Skills
+
+The server publishes [agent skills](https://ts.sdk.modelcontextprotocol.io/v2/servers/skills.html) using the experimental Skills over MCP extension (`io.modelcontextprotocol/skills`). Clients that support it can list them with `skills/list` and read their files (under `skill://` URIs) with `resources/read`:
+
+- `find-designs` (`skill://find-designs/SKILL.md`): How to resolve a design mentioned by name to the project, design, and region IDs the other tools need, by browsing ACC accounts, projects, and folders.
+- `inspect-design-elements` (`skill://inspect-design-elements/SKILL.md`): How to answer questions about design elements (counts, quantities, property values) and show the answer in the viewer using `select`, `isolate`, and `color`. Includes a reference file with common Revit, IFC, and Navisworks properties.
+
+The catalog is built from the `skills/` folder at startup using `loadSkills`, and attached to every MCP server instance. To add a skill, create a `skills/<name>/SKILL.md` with `name` (matching the folder name) and `description` in its YAML frontmatter, and restart the server.
 
 ## Run locally
 
